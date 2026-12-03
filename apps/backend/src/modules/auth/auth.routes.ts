@@ -1,0 +1,106 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireAuth } from '../../middleware/auth';
+import { authRateLimiter } from '../../middleware/rateLimit';
+import { validateRequest } from '../../middleware/validate';
+import { authService } from './auth.service';
+
+export const authRouter = Router();
+
+const registerSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8).max(128),
+  firstName: z.string().min(1).max(80),
+  lastName: z.string().min(1).max(80),
+  phone: z.string().max(30).optional(),
+});
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+const refreshSchema = z.object({
+  refreshToken: z.string().min(10),
+});
+
+const forgotSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetSchema = z.object({
+  token: z.string().min(10),
+  newPassword: z.string().min(8).max(128),
+});
+
+authRouter.post('/register', authRateLimiter, validateRequest({ body: registerSchema }), async (req, res, next) => {
+  try {
+    const result = await authService.register({
+      ...req.body,
+      ipAddress: req.ip,
+      requestId: req.requestId,
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/login', authRateLimiter, validateRequest({ body: loginSchema }), async (req, res, next) => {
+  try {
+    const result = await authService.login({
+      ...req.body,
+      ipAddress: req.ip,
+      userAgent: req.header('user-agent'),
+      requestId: req.requestId,
+    });
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/refresh', validateRequest({ body: refreshSchema }), async (req, res, next) => {
+  try {
+    const result = await authService.refresh(req.body.refreshToken, req.ip);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/logout', requireAuth, async (req, res, next) => {
+  try {
+    await authService.logout(req.user!.id, req.user!.sessionId, req.body?.refreshToken);
+    res.status(200).json({ message: 'Logged out successfully' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/forgot-password', authRateLimiter, validateRequest({ body: forgotSchema }), async (req, res, next) => {
+  try {
+    const result = await authService.forgotPassword(req.body.email);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/reset-password', authRateLimiter, validateRequest({ body: resetSchema }), async (req, res, next) => {
+  try {
+    const result = await authService.resetPassword(req.body.token, req.body.newPassword);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const me = await authService.getMe(req.user!.id);
+    res.status(200).json(me);
+  } catch (err) {
+    next(err);
+  }
+});

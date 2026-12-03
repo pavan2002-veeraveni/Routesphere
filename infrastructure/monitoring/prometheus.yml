@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: routesphere-backend
+    metrics_path: /api/v1/health
+    static_configs:
+      - targets: ['backend:4000']
+  - job_name: routesphere-tracking
+    metrics_path: /health
+    static_configs:
+      - targets: ['tracking-service:8001']
+  - job_name: routesphere-optimizer
+    metrics_path: /health
+    static_configs:
+      - targets: ['route-optimizer:8002']

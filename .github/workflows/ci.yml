@@ -1,0 +1,57 @@
+name: RouteSphere CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  node-monorepo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm --workspace=packages/shared-types run build
+      - run: npm --workspace=packages/api-contracts run build
+      - run: npm --workspace=packages/shared-config run build
+      - run: npm --workspace=apps/backend run prisma:generate
+      - run: npm --workspace=apps/frontend run build
+      - run: npm run typecheck
+      - run: npm --workspace=apps/frontend run lint
+      - run: npm --workspace=apps/backend run test
+        env:
+          DATABASE_URL: postgresql://routesphere:routesphere@localhost:5432/routesphere?schema=public
+      - run: npm --workspace=apps/frontend run test
+      - run: npm --workspace=apps/backend run build
+
+  python-services:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install & Test Tracking Service
+        working-directory: apps/tracking-service
+        run: |
+          pip install -r requirements.txt
+          pytest -v
+      - name: Install & Test Route Optimizer
+        working-directory: apps/route-optimizer
+        run: |
+          pip install -r requirements.txt
+          pytest -v
+
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm audit --audit-level=high || true

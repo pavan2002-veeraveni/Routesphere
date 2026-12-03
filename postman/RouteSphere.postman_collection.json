@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "RouteSphere Logistics Platform API v1",
+    "_postman_id": "9f8c7b6a-1111-4444-8888-222233334444",
+    "description": "End-to-end Postman collection for RouteSphere Express Core API, Tracking, Route Optimization, Dispatch, and POD.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        { "name": "Health Check", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Readiness Check", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Dispatcher)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"dispatcher@routesphere.local\",\"password\":\"Password123!\"}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shipments",
+      "item": [
+        {
+          "name": "List Shipments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/shipments?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Create Shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"priority\":\"HIGH\",\"originAddress\":\"1200 W Fulton Market, Chicago, IL\",\"originLat\":41.8868,\"originLng\":-87.6572,\"destinationAddress\":\"400 E Erie St, Milwaukee, WI\",\"destinationLat\":43.0306,\"destinationLng\":-87.9056,\"scheduledPickupAt\":\"2026-12-03T12:00:00Z\",\"scheduledDeliveryAt\":\"2026-12-03T18:00:00Z\"}"
+            },
+            "url": "{{baseUrl}}/shipments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tracking & Dispatch",
+      "item": [
+        {
+          "name": "Ingest GPS Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"eventId\":\"pm-evt-001\",\"vehicleId\":\"00000000-0000-4000-8000-000000000001\",\"lat\":42.15,\"lng\":-87.75,\"recordedAt\":\"2026-12-03T12:05:00Z\",\"speedKmh\":72,\"source\":\"postman\"}"
+            },
+            "url": "{{baseUrl}}/tracking/events"
+          }
+        }
+      ]
+    }
+  ]
+}

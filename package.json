@@ -1,0 +1,27 @@
+{
+  "name": "routesphere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RouteSphere — Logistics, Fleet, Shipment, Dispatch & Real-Time Delivery Tracking Platform",
+  "workspaces": [
+    "apps/frontend",
+    "apps/backend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace=apps/backend run dev",
+    "dev:frontend": "npm --workspace=apps/frontend run dev",
+    "build": "npm --workspace=packages/shared-types run build && npm --workspace=packages/api-contracts run build && npm --workspace=packages/shared-config run build && npm --workspace=apps/backend run build && npm --workspace=apps/frontend run build",
+    "typecheck": "npm --workspace=packages/shared-types run typecheck && npm --workspace=packages/api-contracts run typecheck && npm --workspace=packages/shared-config run typecheck && npm --workspace=apps/backend run typecheck && npm --workspace=apps/frontend run typecheck",
+    "lint": "npm --workspace=apps/backend run lint && npm --workspace=apps/frontend run lint",
+    "test:backend": "npm --workspace=apps/backend run test",
+    "test:frontend": "npm --workspace=apps/frontend run test",
+    "prisma:generate": "npm --workspace=apps/backend run prisma:generate",
+    "prisma:migrate": "npm --workspace=apps/backend run prisma:migrate",
+    "prisma:seed": "npm --workspace=apps/backend run prisma:seed"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
