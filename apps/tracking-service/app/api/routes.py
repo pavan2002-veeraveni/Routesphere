@@ -73,6 +73,14 @@ def create_tracking_router(repo: TrackingRepository) -> APIRouter:
             ],
         }
 
+    @router.get("/tracking/shipments/{shipment_id}")
+    def get_shipment_tracking(shipment_id: str) -> dict:
+        if hasattr(repo, "get_shipment_tracking"):
+            data = repo.get_shipment_tracking(shipment_id)
+            if data is not None:
+                return data
+        return {"shipment_id": shipment_id, "latest_location": None, "events": []}
+
     @router.post("/eta/calculate", response_model=EtaCalculateResponse)
     def compute_eta(payload: EtaCalculateRequest) -> EtaCalculateResponse:
         return calculate_eta(payload)

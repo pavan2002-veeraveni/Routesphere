@@ -207,7 +207,13 @@ export const authService = {
       include: { user: { include: { role: true, driverProfile: true } }, session: true },
     });
 
-    if (!existing || existing.revokedAt || existing.expiresAt < new Date() || existing.session.revokedAt) {
+    if (
+      !existing ||
+      existing.userId !== decoded.sub ||
+      existing.revokedAt ||
+      existing.expiresAt < new Date() ||
+      existing.session.revokedAt
+    ) {
       // Token reuse detected -> revoke entire token family
       if (existing) {
         await prisma.refreshToken.updateMany({

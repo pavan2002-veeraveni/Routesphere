@@ -48,6 +48,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/warehouses', label: 'Warehouses', icon: Boxes, roles: ['FLEET_ADMIN', 'DISPATCHER', 'WAREHOUSE_OPERATOR'] },
   { href: '/maintenance', label: 'Maintenance', icon: Wrench, roles: ['FLEET_ADMIN', 'DISPATCHER'] },
   { href: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['FLEET_ADMIN', 'DISPATCHER', 'WAREHOUSE_OPERATOR'] },
+  { href: '/users', label: 'Users & Roles', icon: Users, roles: ['FLEET_ADMIN'] },
   { href: '/notifications', label: 'Notifications', icon: Bell, roles: ['FLEET_ADMIN', 'DISPATCHER', 'DRIVER', 'WAREHOUSE_OPERATOR', 'CUSTOMER'] },
   { href: '/settings', label: 'Settings', icon: Settings, roles: ['FLEET_ADMIN', 'DISPATCHER', 'DRIVER', 'WAREHOUSE_OPERATOR', 'CUSTOMER'] },
 ];

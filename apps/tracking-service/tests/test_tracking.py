@@ -162,3 +162,32 @@ def test_gps_simulator_all_scenarios():
         )
         assert res.status_code == 200
         assert res.json()["scenario"] == scenario
+
+
+def test_shipment_tracking_and_ingestion_performance_benchmark():
+    import time
+
+    client, _ = make_client()
+    base = datetime.now(timezone.utc) - timedelta(minutes=250)
+    t0 = time.perf_counter()
+    for i in range(150):
+        res = client.post(
+            "/internal/v1/tracking/ingest",
+            json={
+                "event_id": f"bench-evt-{i}",
+                "vehicle_id": "veh-bench",
+                "lat": 41.88 + i * 0.0005,
+                "lng": -87.65 - i * 0.0003,
+                "recorded_at": (base + timedelta(minutes=i)).isoformat(),
+                "speed_kmh": 62.0,
+                "source": "benchmark",
+            },
+        )
+        assert res.status_code == 200
+        assert res.json()["accepted"] is True
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert elapsed_ms < 2500.0
+
+    ship_res = client.get("/internal/v1/tracking/shipments/ship-demo-1")
+    assert ship_res.status_code == 200
+    assert ship_res.json()["shipment_id"] == "ship-demo-1"

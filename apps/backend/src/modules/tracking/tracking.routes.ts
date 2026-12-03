@@ -8,6 +8,7 @@ import { validateRequest } from '../../middleware/validate';
 import { CircuitBreaker } from '../../shared/circuitBreaker';
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from '../../shared/errors';
 import { resilientFetchJson } from '../../shared/httpClient';
+import { enqueueEtaRecalculation } from '../../workers/queues';
 
 export const trackingRouter = Router();
 trackingRouter.use(requireAuth);
@@ -62,6 +63,10 @@ trackingRouter.post(
             requestId: req.requestId,
           }
         );
+
+        if (result.accepted !== false && result.projection_updated) {
+          void enqueueEtaRecalculation(body.vehicleId);
+        }
 
         res.status(result.accepted === false ? 422 : 201).json(result);
       } catch (err) {
