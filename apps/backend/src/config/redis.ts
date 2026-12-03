@@ -8,6 +8,9 @@ export function getRedisClient(): Redis | null {
   if (env.NODE_ENV === 'test' && !process.env.ENABLE_TEST_REDIS) {
     return null;
   }
+  if (env.NODE_ENV === 'production' && (!process.env.REDIS_URL || process.env.REDIS_URL.includes('localhost'))) {
+    return null;
+  }
   if (!redisClient) {
     redisClient = new Redis(env.REDIS_URL, {
       lazyConnect: true,

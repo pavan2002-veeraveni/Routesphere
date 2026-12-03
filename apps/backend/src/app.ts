@@ -28,11 +28,26 @@ import { NotFoundError } from './shared/errors';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = new Set(
+    [
+      ...env.CORS_ORIGIN.split(',').map((s) => s.trim()),
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+      process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '',
+    ].filter(Boolean)
+  );
+
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(',').map((s) => s.trim()),
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     })
   );
@@ -78,3 +93,6 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+const app = createApp();
+export default app;

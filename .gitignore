@@ -20,6 +20,7 @@ coverage/
 .env
 .env.local
 .env.*.local
+.vercel/
 *.pem
 *.key
 
@@ -43,3 +44,5 @@ htmlcov/
 *.sql.gz
 infrastructure/backups/*.sql
 apps/backend/uploads/
+.vercel
+.env*

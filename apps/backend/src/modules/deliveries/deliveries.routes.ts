@@ -214,7 +214,9 @@ const ALLOWED_UPLOAD_MIME: Record<string, string> = {
   'application/pdf': '.pdf',
 };
 
-const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'pod');
+const UPLOAD_DIR = process.env.VERCEL
+  ? path.resolve('/tmp', 'routesphere-uploads', 'pod')
+  : path.resolve(process.cwd(), 'uploads', 'pod');
 
 deliveriesRouter.post(
   '/:id/proof/upload',

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "apps/frontend",
+      "framework": "nextjs",
+      "buildCommand": "cd ../.. && npm run build:packages && npm --workspace=apps/frontend run build"
+    },
+    "backend": {
+      "root": "apps/backend",
+      "framework": "express",
+      "entrypoint": "src/server.ts",
+      "buildCommand": "cd ../.. && npm run build:packages && npm --workspace=apps/backend run prisma:generate",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "tracking-service",
+          "format": "url",
+          "env": "TRACKING_SERVICE_URL"
+        },
+        {
+          "type": "service",
+          "service": "route-optimizer",
+          "format": "url",
+          "env": "ROUTE_OPTIMIZER_URL"
+        }
+      ]
+    },
+    "tracking-service": {
+      "root": "apps/tracking-service",
+      "framework": "fastapi",
+      "entrypoint": "app/main.py"
+    },
+    "route-optimizer": {
+      "root": "apps/route-optimizer",
+      "framework": "fastapi",
+      "entrypoint": "app/main.py"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1/(.*)",
+      "destination": { "service": "backend" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "frontend" }
+    }
+  ]
+}

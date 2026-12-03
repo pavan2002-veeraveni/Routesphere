@@ -95,8 +95,17 @@ class PostgresTrackingRepository:
         else:
             normalized_url = database_url
 
-        if "?" in normalized_url:
-            normalized_url = normalized_url.split("?", 1)[0]
+        from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+        parsed = urlsplit(normalized_url)
+        filtered_query = [
+            (k, v)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+            if k.lower() not in {"schema", "pgbouncer", "connection_limit"}
+        ]
+        normalized_url = urlunsplit(
+            (parsed.scheme, parsed.netloc, parsed.path, urlencode(filtered_query), parsed.fragment)
+        )
         self._engine = create_engine(
             normalized_url,
             pool_pre_ping=True,

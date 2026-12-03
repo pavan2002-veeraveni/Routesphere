@@ -11,6 +11,7 @@
   "scripts": {
     "dev:backend": "npm --workspace=apps/backend run dev",
     "dev:frontend": "npm --workspace=apps/frontend run dev",
+    "build:packages": "npm --workspace=packages/shared-types run build && npm --workspace=packages/api-contracts run build && npm --workspace=packages/shared-config run build",
     "build": "npm --workspace=packages/shared-types run build && npm --workspace=packages/api-contracts run build && npm --workspace=packages/shared-config run build && npm --workspace=apps/backend run build && npm --workspace=apps/frontend run build",
     "typecheck": "npm --workspace=packages/shared-types run typecheck && npm --workspace=packages/api-contracts run typecheck && npm --workspace=packages/shared-config run typecheck && npm --workspace=apps/backend run typecheck && npm --workspace=apps/frontend run typecheck",
     "lint": "npm --workspace=apps/backend run lint && npm --workspace=apps/frontend run lint",
