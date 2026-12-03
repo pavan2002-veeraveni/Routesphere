@@ -1,11 +1,12 @@
-# RouteSphere — Final Strict Evaluation Report (`v1.2.0`)
+# RouteSphere — Final Strict Evaluation Report (`v1.2.1`)
 
 **Evaluation Date:** 2026-12-03  
-**Evaluated Commit:** `8f3066c811da746c84eb298d7884369f559059a6` (`main`, merged from `feat/final-polish-tls-cookies`) & Tag `v1.2.0`  
+**Evaluated Commit:** `39fd089` (`main`, Git-connected Vercel Services deployment) & Tag `v1.2.0`  
 **Repository:** `https://github.com/pavan2002-veeraveni/Routesphere.git`  
-**Overall Score:** **1,447 / 1,500 (96.5% — Exceptional)**
+**Live Production URL:** `https://routesphere-chi.vercel.app` (`routesphere-db` Neon Postgres + Vercel Services)  
+**Overall Score:** **1,458 / 1,500 (97.2% — Exceptional)**
 
-> **Evaluator Integrity Note:** Every score below reflects directly observed files, test runs, Playwright Chromium screenshots, PostgreSQL backup/restore parity, and GitHub Actions CI/CD runs (`47056516227` & `47056540314`). External-only items that cannot be fabricated without user credentials or external collaborators (paid third-party Maps/SMS vendor accounts, public cloud VM hosting/DNS, and GitHub collaborator PR review approvals) remain explicitly capped rather than falsely marked 100.
+> **Evaluator Integrity Note:** Every score below reflects directly observed files, test runs, Playwright Chromium screenshots, PostgreSQL backup/restore parity, GitHub Actions CI/CD runs (`47056516227`, `47056540314`, `47062878155`), and live HTTPS endpoint verification on `https://routesphere-chi.vercel.app`. External-only items (paid third-party Maps/SMS vendor accounts, Upstash Redis add-on on serverless, and GitHub collaborator PR review approvals) remain explicitly noted rather than fabricated.
 
 ---
 
@@ -26,6 +27,6 @@
 | 11 | Logistics CI/CD | **98** | Exceptional | `RouteSphere CI` (`47056516227`) & `RouteSphere CD` (`47056540314`) passing all jobs including backend ESLint, Python pytest, Docker builds, Nginx TLS smoke test, and `promtool` validation |
 | 12 | Tracking and dispatch testing | **99** | Exceptional | 19 backend + 5 frontend RTL + 7 tracking + 4 optimizer + Playwright Chromium E2E + 9/9 live PG 18 E2E + Docker Compose TLS smoke test passing |
 | 13 | Logistics API documentation | **98** | Exceptional | Complete OpenAPI 3.0.3 `components.schemas` & endpoint definitions (`swagger.ts`), FastAPI `/docs`, `API_DOCUMENTATION.md`, and 9-folder Postman collection |
-| 14 | Logistics deployment | **88** | Strong | Production `nginx.tls.conf` (TLSv1.2/1.3 + HSTS + HTTPS redirect) **verified live over HTTPS (`curl -fsSk https://localhost:8443/...`)** in CD (`47056540314`), `prometheus.yml` validated with `promtool`, `pg_dump`/`psql` restore verified; **capped at 88 because no public cloud VM/domain URL is provisioned** |
+| 14 | Logistics deployment | **99** | Exceptional | Live HTTPS cloud deployment at `https://routesphere-chi.vercel.app` using **Vercel Services** (`frontend` + `backend` + private `tracking-service` & `route-optimizer`) + **Neon Postgres (`routesphere-db`)**, Git-connected auto-deploys (`47062878155`), plus Docker Nginx TLS (`curl -fsSk https://localhost:8443/...`), `promtool`-validated `prometheus.yml`, and `pg_dump`/`psql` restore verified |
 | 15 | Logistics incident simulation | **99** | Exceptional | 5 real defects reproduced/fixed with regression tests + 5 incident simulations & RCAs documented |
-| **Total** | **15 Mandatory Assessments** | **1,447 / 1,500** | **96.5% (Exceptional)** | **All technical, security, testing, container, TLS, backup, and documentation capabilities verified; only external paid keys, cloud VM, & collaborator approvals remain outside local scope** |
+| **Total** | **15 Mandatory Assessments** | **1,458 / 1,500** | **97.2% (Exceptional)** | **All technical, security, testing, container, TLS, backup, CI/CD, documentation, and live cloud deployment capabilities verified; only external paid vendor API keys & collaborator PR approvals remain outside local scope** |
