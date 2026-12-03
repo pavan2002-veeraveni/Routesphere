@@ -303,4 +303,19 @@ describe('RouteSphere Express API Integration & Failure Scenarios', () => {
       .send({ recipientName: 'Sarah Jenkins' });
     expect(okRes.status).toBe(201);
   });
+
+  it('authenticates requests using HttpOnly rs_access_token cookie and uploads POD attachment', async () => {
+    const token = makeToken('DRIVER', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', '55555555-5555-4555-8555-555555555555');
+    const shipmentId = '77777777-7777-4777-8777-777777777777';
+    mockPrisma.shipment.findFirst.mockResolvedValueOnce({ id: shipmentId, deletedAt: null });
+
+    const pngBase64 = Buffer.from('fake-png-bytes').toString('base64');
+    const upRes = await request(app)
+      .post(`/api/v1/deliveries/${shipmentId}/proof/upload`)
+      .set('Cookie', `rs_access_token=${token}`)
+      .send({ fileName: 'pod.png', mimeType: 'image/png', contentBase64: pngBase64 });
+
+    expect(upRes.status).toBe(201);
+    expect(upRes.body.storageUrl).toContain('/api/v1/deliveries/attachments/');
+  });
 });
