@@ -209,7 +209,13 @@ routesRouter.post(
     try {
       const route = await prisma.route.findUnique({
         where: { id: String(req.params.id) },
-        include: { stops: { orderBy: { sequenceOrder: 'asc' } }, vehicle: true },
+        include: {
+          stops: {
+            orderBy: { sequenceOrder: 'asc' },
+            include: { shipmentStop: { include: { shipment: true } } },
+          },
+          vehicle: true,
+        },
       });
       if (!route) throw new NotFoundError('Route not found');
       if (!route.vehicle || route.stops.length === 0) {
@@ -229,13 +235,14 @@ routesRouter.post(
         origin,
         stops: route.stops.map((s) => ({
           stop_id: s.id,
-          shipment_id: route.id,
-          stop_type: 'DELIVERY',
+          shipment_id: s.shipmentStop?.shipmentId ?? route.id,
+          stop_type: s.shipmentStop?.stopType ?? 'DELIVERY',
           lat: s.lat,
           lng: s.lng,
           address: s.address,
-          weight_kg: 100,
-          volume_m3: 1,
+          weight_kg: s.shipmentStop?.shipment?.totalWeightKg ?? 0,
+          volume_m3: s.shipmentStop?.shipment?.totalVolumeM3 ?? 0,
+          service_minutes: s.shipmentStop?.serviceMinutes ?? 10,
         })),
       };
 

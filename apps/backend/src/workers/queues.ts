@@ -1,9 +1,11 @@
 import { Queue } from 'bullmq';
 import { env } from '../config/env';
+import { isRedisHealthy } from '../config/redis';
 
 const connectionConfig = {
   url: env.REDIS_URL,
-  maxRetriesPerRequest: null,
+  maxRetriesPerRequest: 1,
+  enableOfflineQueue: false,
 };
 
 let queuesInitialized = false;
@@ -22,6 +24,27 @@ export function getQueues() {
     queuesInitialized = true;
   }
   return { delayDetectionQueue, etaRecalcQueue, notificationQueue };
+}
+
+export async function enqueueEtaRecalculation(vehicleId: string): Promise<boolean> {
+  if (!(await isRedisHealthy())) return false;
+  const { etaRecalcQueue: q } = getQueues();
+  if (!q) return false;
+  await q.add('recalc-eta', { vehicleId }, { jobId: `eta-${vehicleId}-${Math.floor(Date.now() / 10000)}`, attempts: 3, backoff: { type: 'exponential', delay: 1000 } }).catch(() => {});
+  return true;
+}
+
+export async function enqueueNotificationDelivery(payload: {
+  recipient: string;
+  channel: 'EMAIL' | 'SMS';
+  subject: string;
+  body: string;
+}): Promise<boolean> {
+  if (!(await isRedisHealthy())) return false;
+  const { notificationQueue: q } = getQueues();
+  if (!q) return false;
+  await q.add('send-notification', payload, { attempts: 3, backoff: { type: 'exponential', delay: 1000 } }).catch(() => {});
+  return true;
 }
 
 export async function closeQueues(): Promise<void> {

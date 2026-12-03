@@ -22,6 +22,7 @@ jobs:
       - run: npm --workspace=apps/backend run prisma:generate
       - run: npm --workspace=apps/frontend run build
       - run: npm run typecheck
+      - run: npm --workspace=apps/backend run lint
       - run: npm --workspace=apps/frontend run lint
       - run: npm --workspace=apps/backend run test
         env:

@@ -2,93 +2,100 @@
   "info": {
     "name": "RouteSphere Logistics Platform API v1",
     "_postman_id": "9f8c7b6a-1111-4444-8888-222233334444",
-    "description": "End-to-end Postman collection for RouteSphere Express Core API, Tracking, Route Optimization, Dispatch, and POD.",
+    "description": "Complete Postman collection covering all 16 RouteSphere Express API groups, FastAPI tracking/optimizer proxies, POD, notifications, analytics, and HMAC webhooks.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
     { "key": "accessToken", "value": "" },
-    { "key": "refreshToken", "value": "" }
+    { "key": "refreshToken", "value": "" },
+    { "key": "shipmentId", "value": "" },
+    { "key": "vehicleId", "value": "" },
+    { "key": "driverId", "value": "" },
+    { "key": "dispatchId", "value": "" },
+    { "key": "warehouseId", "value": "" },
+    { "key": "maintenanceId", "value": "" },
+    { "key": "notificationId", "value": "" }
   ],
   "item": [
     {
-      "name": "System",
+      "name": "01 System",
       "item": [
         { "name": "Health Check", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
-        { "name": "Readiness Check", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } }
+        { "name": "Readiness Check", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } },
+        { "name": "OpenAPI Spec JSON", "request": { "method": "GET", "url": "{{baseUrl}}/openapi.json" } }
       ]
     },
     {
-      "name": "Auth",
+      "name": "02 Auth",
       "item": [
-        {
-          "name": "Login (Dispatcher)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"email\":\"dispatcher@routesphere.local\",\"password\":\"Password123!\"}"
-            },
-            "url": "{{baseUrl}}/auth/login"
-          }
-        },
-        {
-          "name": "Me",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": "{{baseUrl}}/auth/me"
-          }
-        }
+        { "name": "Register Customer", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"newcustomer@routesphere.local\",\"password\":\"Password123!\",\"firstName\":\"Jane\",\"lastName\":\"Doe\"}" }, "url": "{{baseUrl}}/auth/register" } },
+        { "name": "Login (Dispatcher)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"dispatcher@routesphere.local\",\"password\":\"Password123!\"}" }, "url": "{{baseUrl}}/auth/login" } },
+        { "name": "Refresh Token", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}" }, "url": "{{baseUrl}}/auth/refresh" } },
+        { "name": "Me", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/auth/me" } },
+        { "name": "Logout", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/auth/logout" } }
       ]
     },
     {
-      "name": "Shipments",
+      "name": "03 Users (Admin)",
       "item": [
-        {
-          "name": "List Shipments",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-            "url": "{{baseUrl}}/shipments?page=1&limit=20"
-          }
-        },
-        {
-          "name": "Create Shipment",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"priority\":\"HIGH\",\"originAddress\":\"1200 W Fulton Market, Chicago, IL\",\"originLat\":41.8868,\"originLng\":-87.6572,\"destinationAddress\":\"400 E Erie St, Milwaukee, WI\",\"destinationLat\":43.0306,\"destinationLng\":-87.9056,\"scheduledPickupAt\":\"2026-12-03T12:00:00Z\",\"scheduledDeliveryAt\":\"2026-12-03T18:00:00Z\"}"
-            },
-            "url": "{{baseUrl}}/shipments"
-          }
-        }
+        { "name": "List Users", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/users?page=1&limit=20" } },
+        { "name": "Create User", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"ops@routesphere.local\",\"password\":\"Password123!\",\"firstName\":\"Ops\",\"lastName\":\"Lead\",\"role\":\"DISPATCHER\"}" }, "url": "{{baseUrl}}/users" } }
       ]
     },
     {
-      "name": "Tracking & Dispatch",
+      "name": "04 Shipments",
       "item": [
-        {
-          "name": "Ingest GPS Event",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"eventId\":\"pm-evt-001\",\"vehicleId\":\"00000000-0000-4000-8000-000000000001\",\"lat\":42.15,\"lng\":-87.75,\"recordedAt\":\"2026-12-03T12:05:00Z\",\"speedKmh\":72,\"source\":\"postman\"}"
-            },
-            "url": "{{baseUrl}}/tracking/events"
-          }
-        }
+        { "name": "List Shipments", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/shipments?page=1&limit=20" } },
+        { "name": "Create Shipment", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"priority\":\"HIGH\",\"originAddress\":\"1200 W Fulton Market, Chicago, IL\",\"originLat\":41.8868,\"originLng\":-87.6572,\"destinationAddress\":\"400 E Erie St, Milwaukee, WI\",\"destinationLat\":43.0306,\"destinationLng\":-87.9056,\"scheduledPickupAt\":\"2026-12-03T12:00:00Z\",\"scheduledDeliveryAt\":\"2026-12-03T18:00:00Z\"}" }, "url": "{{baseUrl}}/shipments" } },
+        { "name": "Get Shipment Detail", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/shipments/{{shipmentId}}" } },
+        { "name": "Get Shipment History", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/shipments/{{shipmentId}}/history" } },
+        { "name": "Cancel Shipment", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/shipments/{{shipmentId}}" } }
+      ]
+    },
+    {
+      "name": "05 Fleet & Maintenance",
+      "item": [
+        { "name": "List Vehicles", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/vehicles?limit=20" } },
+        { "name": "Register Vehicle", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"vin\":\"1FTBW2CM8KKA99999\",\"plateNumber\":\"RS-VAN-999\",\"make\":\"Ford\",\"model\":\"Transit\",\"year\":2025,\"vehicleType\":\"CARGO_VAN\",\"maxWeightKg\":1800,\"maxVolumeM3\":14}" }, "url": "{{baseUrl}}/vehicles" } },
+        { "name": "List Maintenance", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/maintenance" } },
+        { "name": "Schedule Maintenance", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"vehicleId\":\"{{vehicleId}}\",\"maintenanceType\":\"TIRE_ROTATION\",\"description\":\"Scheduled inspection\",\"scheduledDate\":\"2026-12-04T10:00:00Z\"}" }, "url": "{{baseUrl}}/maintenance" } }
+      ]
+    },
+    {
+      "name": "06 Drivers & Warehouses",
+      "item": [
+        { "name": "List Drivers", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/drivers" } },
+        { "name": "Driver Assignments", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/drivers/{{driverId}}/assignments" } },
+        { "name": "List Warehouses", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/warehouses" } },
+        { "name": "Log Dock Operation", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"operationType\":\"LOADING\",\"dockDoor\":\"DOCK-02\",\"notes\":\"Staged pallet\"}" }, "url": "{{baseUrl}}/warehouses/{{warehouseId}}/operations" } }
+      ]
+    },
+    {
+      "name": "07 Routes & Dispatch",
+      "item": [
+        { "name": "Optimize Route (Python)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"vehicleId\":\"{{vehicleId}}\",\"maxDistanceKm\":450,\"origin\":{\"lat\":41.8868,\"lng\":-87.6572},\"stops\":[{\"stopId\":\"s1\",\"shipmentId\":\"{{shipmentId}}\",\"stopType\":\"DELIVERY\",\"lat\":43.0306,\"lng\":-87.9056,\"weightKg\":200,\"volumeM3\":1.5}]}" }, "url": "{{baseUrl}}/routes/optimize" } },
+        { "name": "Create Dispatch Order", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"shipmentId\":\"{{shipmentId}}\",\"scheduledStartAt\":\"2026-12-03T12:00:00Z\",\"scheduledEndAt\":\"2026-12-03T17:00:00Z\"}" }, "url": "{{baseUrl}}/dispatch" } },
+        { "name": "Assign Driver & Vehicle", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Idempotency-Key", "value": "pm-assign-001" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"driverId\":\"{{driverId}}\",\"vehicleId\":\"{{vehicleId}}\"}" }, "url": "{{baseUrl}}/dispatch/{{dispatchId}}/assign" } }
+      ]
+    },
+    {
+      "name": "08 Tracking, ETA & Deliveries",
+      "item": [
+        { "name": "Ingest GPS Event", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"eventId\":\"pm-evt-001\",\"vehicleId\":\"{{vehicleId}}\",\"lat\":42.15,\"lng\":-87.75,\"recordedAt\":\"2026-12-03T12:05:00Z\",\"speedKmh\":72,\"source\":\"postman\"}" }, "url": "{{baseUrl}}/tracking/events" } },
+        { "name": "Vehicle Latest Location", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/tracking/vehicles/{{vehicleId}}/latest" } },
+        { "name": "Recalculate ETA", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"shipmentId\":\"{{shipmentId}}\",\"delayFactor\":1.0}" }, "url": "{{baseUrl}}/eta/recalculate" } },
+        { "name": "Update Delivery Status", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"status\":\"DELIVERED\",\"notes\":\"Delivered at dock\"}" }, "url": "{{baseUrl}}/deliveries/{{shipmentId}}/status" } },
+        { "name": "Submit Proof of Delivery", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"recipientName\":\"Sarah Jenkins\",\"deliveryNotes\":\"Signed cleanly\"}" }, "url": "{{baseUrl}}/deliveries/{{shipmentId}}/proof" } }
+      ]
+    },
+    {
+      "name": "09 Notifications, Analytics & Integrations",
+      "item": [
+        { "name": "List Notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/notifications" } },
+        { "name": "Dashboard Analytics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/analytics/dashboard" } },
+        { "name": "Integration Adapter Status", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/integrations/status" } },
+        { "name": "Carrier Webhook (HMAC)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-RouteSphere-Signature", "value": "sha256=replace_with_hmac" }], "body": { "mode": "raw", "raw": "{\"event\":\"carrier.ping\",\"trackingNumber\":\"RS-2026-0001\"}" }, "url": "{{baseUrl}}/integrations/webhooks/carrier" } }
       ]
     }
   ]

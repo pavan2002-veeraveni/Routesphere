@@ -35,6 +35,21 @@ jobs:
           fi
       - name: Build Docker Images
         run: docker compose build
+      - name: Smoke Test Docker Compose Stack (Postgres, Redis, FastAPI, Express, Worker)
+        run: |
+          cp .env.example .env
+          docker compose up -d postgres redis tracking-service route-optimizer backend worker
+          for i in $(seq 1 30); do
+            if docker compose exec -T backend node -e "fetch('http://localhost:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+              break
+            fi
+            sleep 2
+          done
+          docker compose exec -T backend npx --workspace=apps/backend prisma migrate deploy
+          docker compose exec -T backend npm --workspace=apps/backend run prisma:seed
+          docker compose ps
+          docker compose exec -T backend node -e "fetch('http://localhost:4000/api/v1/ready').then(r=>r.json()).then(d=>{console.log(JSON.stringify(d)); if(d.dependencies.postgresql!=='up'||d.dependencies.redis!=='up'||d.dependencies.trackingService!=='up'||d.dependencies.routeOptimizer!=='up') process.exit(1);})"
+          docker compose down -v
 
   deploy:
     needs: build-and-push

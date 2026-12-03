@@ -63,3 +63,45 @@ describe('Circuit Breaker & Integration Resilience', () => {
     ).rejects.toThrow('Simulated notification provider outage');
   });
 });
+
+describe('Background Workers & Failure Recording', () => {
+  it('detectDelayedShipments flags overdue shipments and records notifications', async () => {
+    const { prisma } = await import('../src/config/prisma');
+    const { detectDelayedShipments } = await import('../src/workers/runner');
+
+    const findManySpy = vi.spyOn(prisma.shipment, 'findMany').mockResolvedValueOnce([
+      {
+        id: 'ship-overdue-1',
+        trackingNumber: 'RS-2026-DELAY',
+        customerId: 'cust-1',
+        scheduledDeliveryAt: new Date(Date.now() - 30 * 60000),
+      } as never,
+    ]);
+    const etaCreateSpy = vi.spyOn(prisma.etaPrediction, 'create').mockResolvedValueOnce({} as never);
+    const notifCreateSpy = vi.spyOn(prisma.notification, 'create').mockResolvedValueOnce({} as never);
+
+    const res = await detectDelayedShipments();
+    expect(res.flaggedCount).toBe(1);
+    expect(etaCreateSpy).toHaveBeenCalledTimes(1);
+    expect(notifCreateSpy).toHaveBeenCalledTimes(1);
+
+    findManySpy.mockRestore();
+    etaCreateSpy.mockRestore();
+    notifCreateSpy.mockRestore();
+  });
+
+  it('recordJobFailure persists failed job details to background_job_failures (Failure Scenario #10)', async () => {
+    const { prisma } = await import('../src/config/prisma');
+    const { recordJobFailure } = await import('../src/workers/runner');
+
+    const failSpy = vi.spyOn(prisma.backgroundJobFailure, 'create').mockResolvedValueOnce({} as never);
+    await recordJobFailure(
+      'notification-delivery',
+      { id: 'job-99', name: 'send-notification', data: { recipient: 'a@b.com' }, attemptsMade: 3 } as never,
+      new Error('SMTP timeout')
+    );
+
+    expect(failSpy).toHaveBeenCalledTimes(1);
+    failSpy.mockRestore();
+  });
+});

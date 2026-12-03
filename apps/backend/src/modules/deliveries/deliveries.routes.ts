@@ -7,6 +7,7 @@ import { validateRequest } from '../../middleware/validate';
 import { ForbiddenError, NotFoundError } from '../../shared/errors';
 import { recordAuditLog } from '../audit/audit.service';
 import { assertValidShipmentTransition } from '../shipments/shipment.stateMachine';
+import { enqueueNotificationDelivery } from '../../workers/queues';
 
 export const deliveriesRouter = Router();
 deliveriesRouter.use(requireAuth);
@@ -133,6 +134,7 @@ deliveriesRouter.post(
       const shipment = await prisma.shipment.findFirst({
         where: { id: String(req.params.id), deletedAt: null },
         include: {
+          customer: { select: { email: true } },
           assignments: {
             orderBy: { assignedAt: 'desc' },
           },
@@ -185,6 +187,15 @@ deliveriesRouter.post(
 
         return created;
       });
+
+      if (shipment.customer?.email) {
+        void enqueueNotificationDelivery({
+          recipient: shipment.customer.email,
+          channel: 'EMAIL',
+          subject: `Proof of Delivery Recorded (${shipment.trackingNumber})`,
+          body: `Your shipment ${shipment.trackingNumber} was received by ${req.body.recipientName}.`,
+        });
+      }
 
       res.status(201).json(proof);
     } catch (err) {
