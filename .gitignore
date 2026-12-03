@@ -37,8 +37,9 @@ playwright-report/
 .coverage
 htmlcov/
 
-# Local SQLite / backups
+# Local SQLite / backups / uploads
 *.db
 *.sqlite
 *.sql.gz
 infrastructure/backups/*.sql
+apps/backend/uploads/

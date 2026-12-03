@@ -20,9 +20,13 @@ const envSchema = z.object({
   ROUTE_OPTIMIZER_URL: z.string().default('http://localhost:8002'),
   SERVICE_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   MAPS_PROVIDER_MODE: z.enum(['mock', 'sandbox', 'live']).default('mock'),
+  MAPS_API_URL: z.string().default('https://nominatim.openstreetmap.org/search'),
   NOTIFICATIONS_PROVIDER_MODE: z.enum(['mock', 'sandbox', 'live']).default('mock'),
+  NOTIFICATIONS_WEBHOOK_URL: z.string().default(''),
   SHIPPING_LABELS_PROVIDER_MODE: z.enum(['mock', 'sandbox', 'live']).default('mock'),
+  SHIPPING_LABELS_API_URL: z.string().default(''),
   WEBHOOK_SIGNING_SECRET: z.string().default('dev_webhook_signing_secret_change_me'),
+  EXPOSE_SANDBOX_RESET_TOKEN: z.enum(['true', 'false']).default('false'),
 });
 
 export const env = envSchema.parse(process.env);

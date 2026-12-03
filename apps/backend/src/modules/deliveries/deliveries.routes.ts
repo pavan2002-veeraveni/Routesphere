@@ -1,3 +1,6 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { Router } from 'express';
 import { ShipmentStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -203,6 +206,61 @@ deliveriesRouter.post(
     }
   }
 );
+
+const ALLOWED_UPLOAD_MIME: Record<string, string> = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'application/pdf': '.pdf',
+};
+
+const UPLOAD_DIR = path.resolve(process.cwd(), 'uploads', 'pod');
+
+deliveriesRouter.post(
+  '/:id/proof/upload',
+  requireRole('FLEET_ADMIN', 'DISPATCHER', 'DRIVER'),
+  validateRequest({
+    body: z.object({
+      fileName: z.string().min(1).max(120),
+      mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']),
+      contentBase64: z.string().min(8).max(7_000_000),
+    }),
+  }),
+  async (req, res, next) => {
+    try {
+      const shipment = await prisma.shipment.findFirst({ where: { id: String(req.params.id), deletedAt: null } });
+      if (!shipment) throw new NotFoundError('Shipment not found');
+      const ext = ALLOWED_UPLOAD_MIME[req.body.mimeType];
+      const base64Body = req.body.contentBase64.replace(/^data:[^;]+;base64,/, '');
+      const buffer = Buffer.from(base64Body, 'base64');
+      if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
+        throw new ForbiddenError('Uploaded POD attachment exceeds 5MB limit or is empty');
+      }
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+      const safeName = `${shipment.id}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+      fs.writeFileSync(path.join(UPLOAD_DIR, safeName), buffer);
+      res.status(201).json({
+        fileName: req.body.fileName,
+        mimeType: req.body.mimeType,
+        fileSizeBytes: buffer.length,
+        storageUrl: `/api/v1/deliveries/attachments/${safeName}`,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+deliveriesRouter.get('/attachments/:fileName', requireAuth, (req, res, next) => {
+  try {
+    const safeBase = path.basename(String(req.params.fileName));
+    const target = path.join(UPLOAD_DIR, safeBase);
+    if (!fs.existsSync(target)) throw new NotFoundError('Attachment not found');
+    res.sendFile(target);
+  } catch (err) {
+    next(err);
+  }
+});
 
 deliveriesRouter.get('/:id/proof', async (req, res, next) => {
   try {

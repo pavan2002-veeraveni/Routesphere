@@ -109,7 +109,29 @@ export const integrationsService = {
         if (simulateOutage) {
           throw new Error('Simulated maps provider outage (503)');
         }
-        // Deterministic synthetic coordinates around Chicago/Midwest corridor for sandbox/mock mode
+        if (env.MAPS_PROVIDER_MODE !== 'mock') {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), env.SERVICE_REQUEST_TIMEOUT_MS);
+          try {
+            const url = `${env.MAPS_API_URL}?q=${encodeURIComponent(address)}&format=json&limit=1`;
+            const resp = await fetch(url, {
+              headers: { 'User-Agent': 'RouteSphere-Logistics/1.1' },
+              signal: ctrl.signal,
+            });
+            if (!resp.ok) throw new Error(`Maps provider returned HTTP ${resp.status}`);
+            const items = (await resp.json()) as Array<{ lat: string; lon: string; display_name: string }>;
+            if (!items.length) throw new Error('Geocoding returned no matching coordinates');
+            return {
+              formattedAddress: items[0].display_name,
+              lat: Number(items[0].lat),
+              lng: Number(items[0].lon),
+              confidence: 0.98,
+            };
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        // Deterministic synthetic coordinates around Chicago/Midwest corridor for mock mode
         const hash = crypto.createHash('md5').update(address.toLowerCase()).digest();
         const latOffset = ((hash[0] ?? 128) - 128) / 500;
         const lngOffset = ((hash[1] ?? 128) - 128) / 500;
@@ -138,6 +160,26 @@ export const integrationsService = {
       async () => {
         if (simulateOutage) {
           throw new Error('Simulated notification provider outage (429/503)');
+        }
+        if (env.NOTIFICATIONS_PROVIDER_MODE !== 'mock' && env.NOTIFICATIONS_WEBHOOK_URL) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), env.SERVICE_REQUEST_TIMEOUT_MS);
+          try {
+            const resp = await fetch(env.NOTIFICATIONS_WEBHOOK_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: ctrl.signal,
+            });
+            if (!resp.ok) throw new Error(`Notifications provider returned HTTP ${resp.status}`);
+            return {
+              messageId: `live-${payload.channel.toLowerCase()}-${crypto.randomUUID().slice(0, 8)}`,
+              accepted: true,
+              deliveredAt: new Date().toISOString(),
+            };
+          } finally {
+            clearTimeout(timer);
+          }
         }
         return {
           messageId: `mock-${payload.channel.toLowerCase()}-${crypto.randomUUID().slice(0, 8)}`,

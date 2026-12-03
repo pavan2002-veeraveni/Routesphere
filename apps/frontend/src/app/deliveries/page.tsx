@@ -14,6 +14,12 @@ export default function DeliveriesPage() {
   const [recipientName, setRecipientName] = useState('');
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [failureReason, setFailureReason] = useState('');
+  const [uploadedAttachment, setUploadedAttachment] = useState<{
+    fileName: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    storageUrl: string;
+  } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
 
@@ -45,6 +51,7 @@ export default function DeliveriesPage() {
           recipientName,
           deliveryNotes,
           signature: { signerName: recipientName, signatureData },
+          ...(uploadedAttachment ? { attachments: [uploadedAttachment] } : {}),
         })
       ).data;
     },
@@ -52,9 +59,30 @@ export default function DeliveriesPage() {
       pushToast({ title: 'Proof of Delivery & signature saved', variant: 'success' });
       setRecipientName('');
       setDeliveryNotes('');
+      setUploadedAttachment(null);
     },
     onError: () => pushToast({ title: 'POD submission failed', variant: 'error' }),
   });
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedId) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await apiClient.post(`/deliveries/${selectedId}/proof/upload`, {
+          fileName: file.name,
+          mimeType: file.type || 'image/png',
+          contentBase64: String(reader.result),
+        });
+        setUploadedAttachment(res.data);
+        pushToast({ title: `Uploaded ${file.name}`, variant: 'success' });
+      } catch {
+        pushToast({ title: 'Attachment upload failed', variant: 'error' });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const startDraw = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const ctx = canvasRef.current?.getContext('2d');
@@ -172,6 +200,21 @@ export default function DeliveriesPage() {
                   onMouseLeave={endDraw}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 cursor-crosshair"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Photo / Document Attachment (PNG/JPEG/PDF)</label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  disabled={!selectedId}
+                  onChange={handleFileUpload}
+                  className="mt-1 block w-full text-xs text-slate-600"
+                />
+                {uploadedAttachment ? (
+                  <div className="mt-1 text-[11px] text-emerald-700">
+                    Attached: {uploadedAttachment.fileName} ({uploadedAttachment.fileSizeBytes} bytes)
+                  </div>
+                ) : null}
               </div>
               <Button
                 disabled={!selectedId || !recipientName || podMutation.isPending}

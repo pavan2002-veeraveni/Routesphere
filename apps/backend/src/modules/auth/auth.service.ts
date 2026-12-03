@@ -319,7 +319,7 @@ export const authService = {
     // In non-production dev/test mode, return preview token metadata for sandbox verification
     return {
       message: 'If an account exists for that email, a reset token has been generated.',
-      ...(env.NODE_ENV !== 'production' ? { sandboxResetToken: rawToken } : {}),
+      ...(env.NODE_ENV === 'test' && env.EXPOSE_SANDBOX_RESET_TOKEN === 'true' ? { sandboxResetToken: rawToken } : {}),
     };
   },
 
