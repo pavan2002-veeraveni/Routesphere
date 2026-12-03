@@ -13,7 +13,8 @@ def build_repository() -> TrackingRepository:
     if settings.database_url:
         try:
             return PostgresTrackingRepository(settings.database_url)
-        except Exception:
+        except Exception as exc:
+            print(f"[tracking-service] PostgresTrackingRepository init failed ({exc}); falling back to InMemoryTrackingRepository")
             return InMemoryTrackingRepository()
     return InMemoryTrackingRepository()
 

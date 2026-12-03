@@ -132,16 +132,26 @@ deliveriesRouter.post(
     try {
       const shipment = await prisma.shipment.findFirst({
         where: { id: String(req.params.id), deletedAt: null },
-        include: { assignments: { where: { isActive: true } } },
+        include: {
+          assignments: {
+            orderBy: { assignedAt: 'desc' },
+          },
+          dispatchOrders: {
+            where: { status: { in: ['ASSIGNED', 'ACTIVE', 'COMPLETED'] } },
+            orderBy: { updatedAt: 'desc' },
+          },
+        },
       });
       if (!shipment) throw new NotFoundError('Shipment not found');
 
       let driverId = req.user!.driverId;
       if (req.user!.role === 'DRIVER') {
-        const assigned = shipment.assignments.some((a) => a.driverId === driverId);
-        if (!assigned) throw new ForbiddenError('Drivers can only upload POD for assigned deliveries');
+        const assignedViaHistory =
+          shipment.assignments.some((a) => a.driverId === driverId) ||
+          shipment.dispatchOrders.some((d) => d.driverId === driverId);
+        if (!assignedViaHistory) throw new ForbiddenError('Drivers can only upload POD for assigned deliveries');
       } else if (!driverId) {
-        driverId = shipment.assignments[0]?.driverId;
+        driverId = shipment.assignments[0]?.driverId ?? shipment.dispatchOrders[0]?.driverId;
         if (!driverId) {
           const fallbackDriver = await prisma.driver.findFirst();
           if (!fallbackDriver) throw new NotFoundError('No driver record available for POD attribution');

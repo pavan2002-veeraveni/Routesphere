@@ -10,11 +10,10 @@ import { resilientFetchJson } from '../../shared/httpClient';
 import { haversineKm } from '../../utils/helpers';
 
 export const etaRouter = Router();
-etaRouter.use(requireAuth);
 
 const etaBreaker = new CircuitBreaker('eta-tracking-service', 3, 30000);
 
-etaRouter.get('/shipments/:id/eta', async (req, res, next) => {
+etaRouter.get('/shipments/:id/eta', requireAuth, async (req, res, next) => {
   try {
     const shipment = await prisma.shipment.findFirst({
       where: { id: String(req.params.id), deletedAt: null },
@@ -40,6 +39,7 @@ etaRouter.get('/shipments/:id/eta', async (req, res, next) => {
 
 etaRouter.post(
   '/eta/recalculate',
+  requireAuth,
   requireRole('FLEET_ADMIN', 'DISPATCHER'),
   validateRequest({
     body: z.object({

@@ -255,18 +255,21 @@ async function main() {
     },
   });
 
-  await prisma.vehicleMaintenance.create({
-    data: {
-      vehicleId: veh3.id,
-      maintenanceType: 'PREVENTIVE_INSPECTION',
-      description: '100,000 km brake pad replacement and air-line inspection',
-      status: MaintenanceStatus.IN_PROGRESS,
-      scheduledDate: new Date(),
-      odometerAtService: 98400,
-      costUsd: 680,
-      vendorName: 'Midwest Fleet Care',
-    },
-  });
+  const existingMaint = await prisma.vehicleMaintenance.findFirst({ where: { vehicleId: veh3.id, maintenanceType: 'PREVENTIVE_INSPECTION' } });
+  if (!existingMaint) {
+    await prisma.vehicleMaintenance.create({
+      data: {
+        vehicleId: veh3.id,
+        maintenanceType: 'PREVENTIVE_INSPECTION',
+        description: '100,000 km brake pad replacement and air-line inspection',
+        status: MaintenanceStatus.IN_PROGRESS,
+        scheduledDate: new Date(),
+        odometerAtService: 98400,
+        costUsd: 680,
+        vendorName: 'Midwest Fleet Care',
+      },
+    });
+  }
 
   // 5. Drivers
   const driver1 = await prisma.driver.upsert({
@@ -420,16 +423,19 @@ async function main() {
   });
 
   // 7. Route & Dispatch Order for ship1
-  const route1 = await prisma.route.create({
-    data: {
-      name: 'I-94 North Corridor #101',
-      vehicleId: veh1.id,
-      driverId: driver1.id,
-      status: 'ACTIVE',
-      totalDistanceKm: 148.5,
-      estimatedDurationMin: 125,
-    },
-  });
+  let route1 = await prisma.route.findFirst({ where: { name: 'I-94 North Corridor #101' } });
+  if (!route1) {
+    route1 = await prisma.route.create({
+      data: {
+        name: 'I-94 North Corridor #101',
+        vehicleId: veh1.id,
+        driverId: driver1.id,
+        status: 'ACTIVE',
+        totalDistanceKm: 148.5,
+        estimatedDurationMin: 125,
+      },
+    });
+  }
 
   const disp1 = await prisma.dispatchOrder.upsert({
     where: { dispatchNumber: 'DSP-2026-0001' },
@@ -447,15 +453,18 @@ async function main() {
     },
   });
 
-  await prisma.shipmentAssignment.create({
-    data: {
-      shipmentId: ship1.id,
-      dispatchOrderId: disp1.id,
-      driverId: driver1.id,
-      vehicleId: veh1.id,
-      isActive: true,
-    },
-  });
+  const existingAssign = await prisma.shipmentAssignment.findFirst({ where: { dispatchOrderId: disp1.id, isActive: true } });
+  if (!existingAssign) {
+    await prisma.shipmentAssignment.create({
+      data: {
+        shipmentId: ship1.id,
+        dispatchOrderId: disp1.id,
+        driverId: driver1.id,
+        vehicleId: veh1.id,
+        isActive: true,
+      },
+    });
+  }
 
   // 8. GPS Telemetry & Latest Projection
   await prisma.gpsEvent.upsert({
@@ -492,52 +501,61 @@ async function main() {
     },
   });
 
-  await prisma.etaPrediction.create({
-    data: {
-      shipmentId: ship1.id,
-      vehicleId: veh1.id,
-      predictedEta: new Date(now + 58 * 60 * 1000),
-      remainingDistanceKm: 74.8,
-      estimatedSpeedKmh: 78,
-      delayMinutes: 0,
-      isDelayed: false,
-      modelVersion: 'haversine-speed-v1',
-      assumptionsJson: { trafficModel: 'synthetic-baseline', dwellMinutesPerStop: 10 },
-    },
-  });
+  const existingEta = await prisma.etaPrediction.findFirst({ where: { shipmentId: ship1.id } });
+  if (!existingEta) {
+    await prisma.etaPrediction.create({
+      data: {
+        shipmentId: ship1.id,
+        vehicleId: veh1.id,
+        predictedEta: new Date(now + 58 * 60 * 1000),
+        remainingDistanceKm: 74.8,
+        estimatedSpeedKmh: 78,
+        delayMinutes: 0,
+        isDelayed: false,
+        modelVersion: 'haversine-speed-v1',
+        assumptionsJson: { trafficModel: 'synthetic-baseline', dwellMinutesPerStop: 10 },
+      },
+    });
+  }
 
   // 9. Warehouse Operation & Notifications
-  await prisma.warehouseOperation.create({
-    data: {
-      warehouseId: whChicago.id,
-      shipmentId: ship2.id,
-      operatorId: warehouseUser.id,
-      operationType: WarehouseOperationType.LOADING,
-      dockDoor: 'DOCK-04',
-      referenceCode: 'LOAD-2026-02',
-      notes: 'Staged for urgent dispatch',
-    },
-  });
+  const existingWhOp = await prisma.warehouseOperation.findFirst({ where: { referenceCode: 'LOAD-2026-02' } });
+  if (!existingWhOp) {
+    await prisma.warehouseOperation.create({
+      data: {
+        warehouseId: whChicago.id,
+        shipmentId: ship2.id,
+        operatorId: warehouseUser.id,
+        operationType: WarehouseOperationType.LOADING,
+        dockDoor: 'DOCK-04',
+        referenceCode: 'LOAD-2026-02',
+        notes: 'Staged for urgent dispatch',
+      },
+    });
+  }
 
-  await prisma.notification.createMany({
-    data: [
-      {
-        userId: dispatcherUser.id,
-        title: 'Shipment RS-2026-0002 Ready for Dispatch',
-        message: 'Urgent shipment RS-2026-0002 has been staged at Chicago Central Hub Dock-04.',
-      },
-      {
-        userId: customerUser.id,
-        title: 'Shipment RS-2026-0001 In Transit',
-        message: 'Your shipment RS-2026-0001 is on route to Milwaukee with an ETA in ~58 minutes.',
-      },
-      {
-        userId: adminUser.id,
-        title: 'Vehicle RS-TRK-309 In Maintenance',
-        message: 'Volvo VNL 760 scheduled for 100,000 km preventive brake inspection.',
-      },
-    ],
-  });
+  const existingNotifCount = await prisma.notification.count();
+  if (existingNotifCount === 0) {
+    await prisma.notification.createMany({
+      data: [
+        {
+          userId: dispatcherUser.id,
+          title: 'Shipment RS-2026-0002 Ready for Dispatch',
+          message: 'Urgent shipment RS-2026-0002 has been staged at Chicago Central Hub Dock-04.',
+        },
+        {
+          userId: customerUser.id,
+          title: 'Shipment RS-2026-0001 In Transit',
+          message: 'Your shipment RS-2026-0001 is on route to Milwaukee with an ETA in ~58 minutes.',
+        },
+        {
+          userId: adminUser.id,
+          title: 'Vehicle RS-TRK-309 In Maintenance',
+          message: 'Volvo VNL 760 scheduled for 100,000 km preventive brake inspection.',
+        },
+      ],
+    });
+  }
 
   console.log('RouteSphere database seeded successfully.');
   console.log('Demo accounts (password: Password123!):');

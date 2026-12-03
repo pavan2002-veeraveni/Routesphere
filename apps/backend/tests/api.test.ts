@@ -238,4 +238,69 @@ describe('RouteSphere Express API Integration & Failure Scenarios', () => {
     expect(res.headers['x-idempotent-replay']).toBe('true');
     expect(res.body.replayed).toBe(true);
   });
+
+  it('verifies carrier webhook HMAC signature without requiring Bearer auth (regression test for etaRouter leak)', async () => {
+    const payload = JSON.stringify({ event: 'carrier.ping', trackingNumber: 'RS-2026-0001' });
+    const sig = crypto
+      .createHmac('sha256', env.WEBHOOK_SIGNING_SECRET)
+      .update(payload)
+      .digest('hex');
+
+    const badRes = await request(app)
+      .post('/api/v1/integrations/webhooks/carrier')
+      .set('Content-Type', 'application/json')
+      .set('x-routesphere-signature', 'sha256=bad')
+      .send(payload);
+    expect(badRes.status).toBe(401);
+
+    const goodRes = await request(app)
+      .post('/api/v1/integrations/webhooks/carrier')
+      .set('Content-Type', 'application/json')
+      .set('x-routesphere-signature', `sha256=${sig}`)
+      .send(payload);
+    expect(goodRes.status).toBe(202);
+    expect(goodRes.body.verified).toBe(true);
+  });
+
+  it('allows assigned driver to submit POD after delivery completion while blocking unassigned drivers', async () => {
+    const driverToken = makeToken('DRIVER', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', '55555555-5555-4555-8555-555555555555');
+    const otherDriverToken = makeToken('DRIVER', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '66666666-6666-4666-8666-666666666666');
+    const shipmentId = '77777777-7777-4777-8777-777777777777';
+
+    mockPrisma.shipment.findFirst.mockResolvedValueOnce({
+      id: shipmentId,
+      customerId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      trackingNumber: 'RS-2026-POD',
+      assignments: [{ driverId: '55555555-5555-4555-8555-555555555555', isActive: false }],
+      dispatchOrders: [{ driverId: '55555555-5555-4555-8555-555555555555', status: 'COMPLETED' }],
+    });
+
+    const forbiddenRes = await request(app)
+      .post(`/api/v1/deliveries/${shipmentId}/proof`)
+      .set('Authorization', `Bearer ${otherDriverToken}`)
+      .send({ recipientName: 'Sarah Jenkins' });
+    expect(forbiddenRes.status).toBe(403);
+
+    mockPrisma.shipment.findFirst.mockResolvedValueOnce({
+      id: shipmentId,
+      customerId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      trackingNumber: 'RS-2026-POD',
+      assignments: [{ driverId: '55555555-5555-4555-8555-555555555555', isActive: false }],
+      dispatchOrders: [{ driverId: '55555555-5555-4555-8555-555555555555', status: 'COMPLETED' }],
+    });
+    mockPrisma.$transaction.mockImplementationOnce(async (cb: (tx: typeof mockPrisma) => unknown) => {
+      const tx = {
+        ...mockPrisma,
+        deliveryProof: { create: vi.fn().mockResolvedValue({ id: 'pod-1', recipientName: 'Sarah Jenkins' }) },
+        notification: { create: vi.fn().mockResolvedValue({}) },
+      };
+      return cb(tx as never);
+    });
+
+    const okRes = await request(app)
+      .post(`/api/v1/deliveries/${shipmentId}/proof`)
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({ recipientName: 'Sarah Jenkins' });
+    expect(okRes.status).toBe(201);
+  });
 });

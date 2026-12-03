@@ -36,7 +36,14 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '2mb' }));
+  app.use(
+    express.json({
+      limit: '2mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request).rawBody = buf.toString('utf8');
+      },
+    })
+  );
   app.use(correlationIdMiddleware);
   app.use('/api/v1', apiRateLimiter);
 

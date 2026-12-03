@@ -84,13 +84,43 @@ class PostgresTrackingRepository:
     """PostgreSQL-backed repository reading/writing Express Prisma tables directly."""
 
     def __init__(self, database_url: str) -> None:
+        import importlib.util
         from sqlalchemy import create_engine, text
 
-        normalized_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+        driver = "psycopg" if importlib.util.find_spec("psycopg") else "psycopg2"
+        if database_url.startswith("postgresql://"):
+            normalized_url = database_url.replace("postgresql://", f"postgresql+{driver}://", 1)
+        elif database_url.startswith("postgres://"):
+            normalized_url = database_url.replace("postgres://", f"postgresql+{driver}://", 1)
+        else:
+            normalized_url = database_url
+
         if "?" in normalized_url:
             normalized_url = normalized_url.split("?", 1)[0]
-        self._engine = create_engine(normalized_url, pool_pre_ping=True)
+        self._engine = create_engine(
+            normalized_url,
+            pool_pre_ping=True,
+            connect_args={"options": "-c timezone=UTC"},
+        )
         self._text = text
+        # Verify connectivity eagerly at startup
+        with self._engine.connect() as conn:
+            conn.execute(self._text("SET TIME ZONE 'UTC'"))
+            conn.execute(self._text("SELECT 1"))
+
+    @staticmethod
+    def _to_naive_utc(dt: datetime) -> datetime:
+        from datetime import timezone as tz
+        if dt.tzinfo is None:
+            return dt
+        return dt.astimezone(tz.utc).replace(tzinfo=None)
+
+    @staticmethod
+    def _from_naive_utc(dt: datetime) -> datetime:
+        from datetime import timezone as tz
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=tz.utc)
+        return dt.astimezone(tz.utc)
 
     def get_event_by_id(self, event_id: str) -> Optional[GpsEventRecord]:
         with self._engine.connect() as conn:
@@ -113,8 +143,8 @@ class PostgresTrackingRepository:
                 speed_kmh=row[5],
                 heading=row[6],
                 accuracy_m=row[7],
-                recorded_at=row[8],
-                received_at=row[9],
+                recorded_at=self._from_naive_utc(row[8]),
+                received_at=self._from_naive_utc(row[9]),
                 source=row[10],
                 is_valid=row[11],
                 stale_projection_skipped=row[12],
@@ -143,8 +173,8 @@ class PostgresTrackingRepository:
                     "speed_kmh": record.speed_kmh,
                     "heading": record.heading,
                     "accuracy_m": record.accuracy_m,
-                    "recorded_at": record.recorded_at,
-                    "received_at": record.received_at,
+                    "recorded_at": self._to_naive_utc(record.recorded_at),
+                    "received_at": self._to_naive_utc(record.received_at),
                     "source": record.source,
                     "is_valid": record.is_valid,
                     "stale_skip": record.stale_projection_skipped,
@@ -171,8 +201,8 @@ class PostgresTrackingRepository:
                 speed_kmh=row[4],
                 heading=row[5],
                 accuracy_m=row[6],
-                recorded_at=row[7],
-                received_at=row[8],
+                recorded_at=self._from_naive_utc(row[7]),
+                received_at=self._from_naive_utc(row[8]),
             )
 
     def upsert_latest_location(self, record: LatestLocationRecord) -> None:
@@ -196,8 +226,8 @@ class PostgresTrackingRepository:
                     "speed_kmh": record.speed_kmh,
                     "heading": record.heading,
                     "accuracy_m": record.accuracy_m,
-                    "recorded_at": record.recorded_at,
-                    "received_at": record.received_at,
+                    "recorded_at": self._to_naive_utc(record.recorded_at),
+                    "received_at": self._to_naive_utc(record.received_at),
                 },
             )
 
@@ -222,8 +252,8 @@ class PostgresTrackingRepository:
                     speed_kmh=r[5],
                     heading=r[6],
                     accuracy_m=r[7],
-                    recorded_at=r[8],
-                    received_at=r[9],
+                    recorded_at=self._from_naive_utc(r[8]),
+                    received_at=self._from_naive_utc(r[9]),
                     source=r[10],
                     is_valid=r[11],
                     stale_projection_skipped=r[12],
@@ -249,8 +279,8 @@ class PostgresTrackingRepository:
                     speed_kmh=r[4],
                     heading=r[5],
                     accuracy_m=r[6],
-                    recorded_at=r[7],
-                    received_at=r[8],
+                    recorded_at=self._from_naive_utc(r[7]),
+                    received_at=self._from_naive_utc(r[8]),
                 )
                 for r in rows
             ]

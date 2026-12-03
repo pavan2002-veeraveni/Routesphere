@@ -70,7 +70,7 @@ integrationsRouter.post(
 integrationsRouter.post('/webhooks/carrier', (req, res, next) => {
   try {
     const signature = req.header('x-routesphere-signature');
-    const raw = JSON.stringify(req.body ?? {});
+    const raw = req.rawBody ?? JSON.stringify(req.body ?? {});
     if (!integrationsService.verifyWebhookSignature(raw, signature)) {
       throw new UnauthorizedError('Invalid webhook signature');
     }
